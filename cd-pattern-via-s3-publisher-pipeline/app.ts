@@ -14,7 +14,7 @@ if (!account || !region) throw new Error('Set AWS account and region before synt
 
 const stack = new Stack(app, 'cd-pattern-via-s3-publisher-pipeline-stack', { env: { account, region } });
 const owner = new CfnParameter(stack, 'GitHubOwner', { type: 'String', default: 'SaifuddinMerchant' });
-const repo = new CfnParameter(stack, 'GitHubRepository', { type: 'String', default: 'simple-lambda-s3-infra-deploy' });
+const repo = new CfnParameter(stack, 'GitHubRepository', { type: 'String', default: 'code-deployment-pattern-via-s3' });
 const branch = new CfnParameter(stack, 'GitHubBranch', { type: 'String', default: 'main' });
 const connection = new CfnParameter(stack, 'GitHubConnectionArn', { type: 'String' });
 const destinationBucket = new CfnParameter(stack, 'SourceBucketName', { type: 'String' });

@@ -43,7 +43,7 @@ $pattern = @{
 .\setup-pattern.ps1 @pattern -GitHubConnectionArn 'YOUR_CONNECTION_ARN'
 ```
 
-The publisher defaults to `SaifuddinMerchant/simple-lambda-s3-infra-deploy` on `main`. Pass `-GitHubOwner`, `-GitHubRepository`, and `-GitHubBranch` to select your source. Approve the CDK changes when prompted.
+The publisher defaults to `SaifuddinMerchant/code-deployment-pattern-via-s3` on `main`. Pass `-GitHubOwner`, `-GitHubRepository`, and `-GitHubBranch` to select your source. To update a publisher stack deployed before the rename, pass `-GitHubRepository code-deployment-pattern-via-s3` explicitly. Approve the CDK changes when prompted.
 
 Setup creates or reuses the source bucket, IAM user, and publisher-side secret, then deploys the destination pipeline before the publisher pipeline. For a new IAM user, setup adds a policy allowing uploads only to `cd-pattern-via-s3-source.zip`. An existing user must already have that permission. Setup uses the fixed bucket name `cd-pattern-via-s3-source-bucket`, which must be available in the destination AWS partition or owned by the destination account in the specified region. A rerun reuses an existing destination pipeline so it can continue managing its own stack.
 
