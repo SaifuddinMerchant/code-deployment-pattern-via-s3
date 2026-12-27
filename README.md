@@ -47,13 +47,6 @@ The publisher defaults to `SaifuddinMerchant/code-deployment-pattern-via-s3` on 
 
 Setup creates or reuses the source bucket, IAM user, and publisher-side secret, then deploys the destination pipeline before the publisher pipeline. For a new IAM user, setup adds a policy allowing uploads only to `cd-pattern-via-s3-source.zip`. An existing user must already have that permission. Setup uses the fixed bucket name `cd-pattern-via-s3-source-bucket`, which must be available in the destination AWS partition or owned by the destination account in the specified region. A rerun reuses an existing destination pipeline so it can continue managing its own stack.
 
-To test the destination trigger independently, upload a later local commit directly to the source bucket.
-
-```powershell
-$env:AWS_PROFILE = $pattern.DestinationProfile
-.\deploy.ps1 -Region $pattern.DestinationRegion
-```
-
 ## Verify
 
 After a push to the configured GitHub branch, check that the US pipeline's Publish stage succeeds and that a new China pipeline execution starts.

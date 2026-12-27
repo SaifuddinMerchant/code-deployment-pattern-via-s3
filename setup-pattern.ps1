@@ -135,12 +135,60 @@ Write-Host "Destination credentials secret ARN $($secret.ARN)"
 if ($existingDestination) {
     Write-Host "Using existing destination pipeline $destinationPipeline"
 } else {
-    $previousProfile = $env:AWS_PROFILE
+    $sourceArchive = [IO.Path]::GetTempFileName()
+    $notificationFile = $null
     try {
-        $env:AWS_PROFILE = $DestinationProfile
-        & "$PSScriptRoot/deploy.ps1" -Setup -Region $DestinationRegion
+        git -C $PSScriptRoot archive --format=zip "--output=$sourceArchive" HEAD -- $destinationPipeline cd-pattern-via-s3-lambda
+        if ($LASTEXITCODE -ne 0) {
+            throw "Archiving committed destination sources failed (exit $LASTEXITCODE)."
+        }
+
+        $notifications = Invoke-PatternAws $destination (@('s3api', 'get-bucket-notification-configuration') + $bucketArgs)
+        # AWS CLI can return no output for an empty bucket notification configuration.
+        if ($null -eq $notifications) {
+            $notifications = [pscustomobject]@{}
+        }
+        $notifications | Add-Member -NotePropertyName EventBridgeConfiguration -NotePropertyValue ([pscustomobject]@{}) -Force
+        $notificationFile = [IO.Path]::GetTempFileName()
+        [IO.File]::WriteAllText($notificationFile, ($notifications | ConvertTo-Json -Depth 20))
+
+        $enableVersioning = @('s3api', 'put-bucket-versioning', '--versioning-configuration', 'Status=Enabled') + $bucketArgs
+        [void](Invoke-PatternAws $destination $enableVersioning)
+
+        $enableEventBridge = @(
+            's3api', 'put-bucket-notification-configuration',
+            '--notification-configuration', "file://$notificationFile"
+        ) + $bucketArgs
+        [void](Invoke-PatternAws $destination $enableEventBridge)
+
+        $uploadSource = @('s3api', 'put-object', '--key', $objectKey, '--body', $sourceArchive) + $bucketArgs
+        [void](Invoke-PatternAws $destination $uploadSource)
     } finally {
-        $env:AWS_PROFILE = $previousProfile
+        Remove-Item -LiteralPath $sourceArchive -Force
+        if ($notificationFile) {
+            Remove-Item -LiteralPath $notificationFile -Force
+        }
+    }
+
+    $previousRegion = $env:AWS_REGION
+    $previousDefaultRegion = $env:AWS_DEFAULT_REGION
+    Push-Location (Join-Path $PSScriptRoot $destinationPipeline)
+    try {
+        $env:AWS_REGION = $DestinationRegion
+        $env:AWS_DEFAULT_REGION = $DestinationRegion
+        npm.cmd ci
+        if ($LASTEXITCODE -ne 0) {
+            throw "Installing destination dependencies failed (exit $LASTEXITCODE)."
+        }
+
+        npx.cmd cdk deploy "$destinationPipeline-stack" --profile $DestinationProfile -c initialSetup=true
+        if ($LASTEXITCODE -ne 0) {
+            throw "Deploying the destination pipeline failed (exit $LASTEXITCODE)."
+        }
+    } finally {
+        Pop-Location
+        $env:AWS_REGION = $previousRegion
+        $env:AWS_DEFAULT_REGION = $previousDefaultRegion
     }
 }
 

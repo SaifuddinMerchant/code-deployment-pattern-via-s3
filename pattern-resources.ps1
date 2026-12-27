@@ -1,3 +1,7 @@
+# Shared AWS resource names, CLI settings, and checks for setup-pattern.ps1
+# and teardown-pattern.ps1. Those scripts load this helper with their profile
+# and region parameters. Run setup or teardown directly.
+
 $bucket = 'cd-pattern-via-s3-source-bucket'
 $objectKey = 'cd-pattern-via-s3-source.zip'
 $user = 'cd-pattern-via-s3-iam-user'
