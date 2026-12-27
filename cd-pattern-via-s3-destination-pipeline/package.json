@@ -1,5 +1,5 @@
 {
-  "name": "infra",
+  "name": "cd-pattern-via-s3-destination-pipeline",
   "version": "1.0.0",
   "type": "commonjs",
   "dependencies": {
